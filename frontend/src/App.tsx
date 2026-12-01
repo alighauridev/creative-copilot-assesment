@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, ArrowUpRight, BarChart3, MessageSquare, Plus, Sparkles } from "lucide-react";
+import { Activity, ArrowUpRight, BarChart3, MessageSquare, Plus } from "lucide-react";
 import { api, usd, type Conversation, type Health, type Source } from "./api";
 import { Ads } from "./Ads";
 import { Chat } from "./Chat";
@@ -39,7 +39,6 @@ export function App() {
     <div className={`app${showPanel ? "" : " no-panel"}`}>
       <nav className="side">
         <div className="brand">
-          <span className="logo"><Sparkles size={16} strokeWidth={2.2} /></span>
           <div><b>Creative Copilot</b><small>Ad data + uploads agent</small></div>
         </div>
         <button className="new" onClick={newConversation}><Plus size={16} strokeWidth={2.4} /> New chat</button>

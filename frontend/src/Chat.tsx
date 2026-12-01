@@ -2,25 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
-  AlertTriangle, ArrowUp, ArrowUpRight, BookOpen, Check, Database, FileSearch, KeyRound, Loader2, PanelRight, Sigma, Sparkles, X,
+  AlertTriangle, ArrowUp, ArrowUpRight, BookOpen, Check, Database, FileSearch, KeyRound, Loader2, PanelRight, Sigma, X,
   type LucideIcon,
 } from "lucide-react";
 import { api, secs, streamMessage, usd, type ConversationDetail, type Source, type Turn } from "./api";
 
 interface LiveTurn extends Partial<Turn> { question: string; streaming?: string; tools?: { name: string; label: string; state: string }[] }
 
-type Kind = "data" | "uploads" | "both";
-const KIND: Record<Kind, { label: string; Icon: LucideIcon }> = {
-  data: { label: "Ad data", Icon: Database },
-  uploads: { label: "Uploads", Icon: FileSearch },
-  both: { label: "Data + uploads", Icon: Sparkles },
-};
-const SUGGESTIONS: { kind: Kind; text: string }[] = [
-  { kind: "uploads", text: "What are the main rules in the brand guide I uploaded?" },
-  { kind: "data", text: "Which five ads had the best ROAS last month?" },
-  { kind: "both", text: "Do the hooks of our five ads with the highest CTR follow the brand guide? Point to the rules they break." },
-  { kind: "both", text: "Which Winter Walks ads are below the target ROAS in the campaign brief?" },
-];
 const TOOL_ICON: Record<string, LucideIcon> = {
   query_ads: Database, aggregate_ads: Sigma, search_uploads: FileSearch, read_document: BookOpen,
 };
@@ -108,20 +96,8 @@ export function Chat({ conversationId, title, llmReady, activeSource, onChanged,
       <div className="msgs" ref={scroller} onScroll={onScroll}>
         {!turns.length ? (
           <div className="hero">
-            <div className="hero-mark"><Sparkles size={22} /></div>
             <h1>Ask about your ads and your uploads</h1>
             <p>Numbers are computed from the ad table in SQL, never estimated. Answers from your files cite the page, section, lines or timestamp they came from.</p>
-            <div className="suggest">
-              {SUGGESTIONS.map((s) => {
-                const { label, Icon } = KIND[s.kind];
-                return (
-                  <button key={s.text} onClick={() => send(s.text)} disabled={busy}>
-                    <span className={`tag ${s.kind}`}><Icon size={12} strokeWidth={2.4} />{label}</span>
-                    <span className="text">{s.text}</span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
         ) : (
           <div className="thread">
@@ -178,12 +154,11 @@ function TurnView({ t, onCite, active }: { t: LiveTurn; onCite: (s: Source) => v
     <div className="turn">
       <div className="q"><div className="bubble">{t.question}</div></div>
       <div className="a">
-        <div className="avatar"><Sparkles size={14} /></div>
         <div className="body">
           {live && tools.length > 0 && (
             <div className="steps">
               {tools.map((x, i) => {
-                const Icon = TOOL_ICON[x.name] ?? Sparkles;
+                const Icon = TOOL_ICON[x.name] ?? Check;
                 return (
                   <span key={i} className={`step ${x.state}`}>
                     {x.state === "start" ? <Loader2 size={12} className="spin" /> : x.state === "error" ? <X size={12} /> : <Check size={12} />}
