@@ -1,0 +1,90 @@
+# Evaluation set: 10 questions in 3 conversations (follow-ups depend on earlier turns).
+#
+# Expected answers for stored-data questions are NOT written here as fixed values:
+# the ads are generated relative to today, so run_eval.py computes the truth with
+# its own SQL (independent of the app's query code) and checks the answer against it.
+#
+# Checks per question:
+#   expect_ads        the answer must name exactly these ad ids (computed by the named SQL check)
+#   expect_values     numbers that must appear in the answer (computed), compared numerically
+#   must_include      each item is a list of alternatives; at least one must appear (case-insensitive)
+#   must_not_include  none may appear
+#   cite              the answer must cite a passage from this file
+# Every answer must also have no "unverified numbers" (numbers absent from all tool results).
+
+conversations:
+  - name: brand guide and ad data
+    turns:
+      - id: Q1
+        question: What are the main rules in the brand guide I uploaded?
+        cite: kadam-brand-guide.pdf
+        must_include:
+          - ["ten words", "10 words"]
+          - ["question"]
+          - ["capital", "caps", "exclamation"]
+          - ["prove", "best", "guaranteed"]
+          - ["urgency", "last chance", "hurry", "pressure"]
+          - ["call to action", "calls to action", "CTA"]
+
+      - id: Q2
+        question: Which five ads had the best ROAS last month?
+        expect_ads: top_roas_last_month
+        expect_values: top_roas_last_month_roas
+
+      - id: Q3
+        question: Across all our ads, do the hooks of the five with the highest CTR follow the brand guide? Point to the rules they break.
+        expect_ads: top_ctr
+        cite: kadam-brand-guide.pdf
+        must_include:
+          - ["AD-0007"]
+          - ["AD-0015"]
+          - ["AD-0026"]
+          - ["exclamation", "capital", "caps", "H4"]
+          - ["question", "H3"]
+          - ["best", "H5", "prove"]
+
+      - id: Q4
+        question: Of those five, which had the lowest cost per purchase?
+        expect_ads: lowest_cpp_of_top_ctr
+        expect_values: lowest_cpp_of_top_ctr_value
+
+      - id: Q5
+        question: What does the brand guide say about discounts?
+        must_include:
+          - ["doesn't", "does not", "no mention", "not mention", "nothing about", "not cover", "no information", "no guidance", "silent"]
+        must_not_include: ["% off", "percent off"]
+
+  - name: brief, totals and compliance
+    turns:
+      - id: Q6
+        question: What is the target ROAS in the Winter Walks brief, and which Winter Walks ads were below it?
+        cite: winter-walks-brief.md
+        expect_ads: winter_walks_below_3
+        must_include:
+          - ["3.0", "3 "]
+
+      - id: Q7
+        question: What was our total spend and overall ROAS for each campaign?
+        expect_values: campaign_spend_and_roas
+
+      - id: Q8
+        question: Which calls to action does the brand guide approve, and which of our ads use a CTA that is not approved?
+        cite: kadam-brand-guide.pdf
+        expect_ads: unapproved_cta
+        must_include:
+          - ["Shop now"]
+          - ["Find your size"]
+          - ["See the collection"]
+          - ["Learn more"]
+
+  - name: limits of the data
+    turns:
+      - id: Q9
+        question: How did video ads compare with image ads on CTR and ROAS?
+        expect_values: format_ctr_and_roas
+
+      - id: Q10
+        question: How much did we spend on TikTok ads?
+        must_include:
+          - ["doesn't", "does not", "do not", "don't", "no channel", "not include", "not track", "isn't", "is not", "no information", "not available", "no record"]
+        must_not_include_numbers_except_ids: true

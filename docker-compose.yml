@@ -1,0 +1,60 @@
+# One command: docker compose up --build
+# App: http://localhost:8000   Traces (Phoenix): http://localhost:6006
+name: creative-copilot
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: copilot
+      POSTGRES_PASSWORD: copilot
+      POSTGRES_DB: copilot
+    ports: ["5544:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U copilot -d copilot"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  phoenix:
+    image: arizephoenix/phoenix:version-22.1.0
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      PHOENIX_ENABLE_AUTH: "false"   # local dev tool; reviewers open traces without logging in
+    ports: ["6006:6006"]
+    volumes: [phoenix:/mnt/data]
+
+  api:
+    build: .
+    env_file: [.env]
+    environment: &appenv
+      DATABASE_URL: postgresql://copilot:copilot@db:5432/copilot
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006
+      UPLOAD_DIR: /data/uploads
+    command: ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["8000:8000"]
+    volumes: [uploads:/data/uploads]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    depends_on:
+      db: {condition: service_healthy}
+      phoenix: {condition: service_started}
+
+  worker:
+    build: .
+    env_file: [.env]
+    environment: *appenv
+    command: ["python", "-m", "app.ingestion.worker"]
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      db: {condition: service_healthy}
+      api: {condition: service_healthy}   # the API applies the schema and seeds the ads first
+
+volumes:
+  db:
+  phoenix:
+  uploads:

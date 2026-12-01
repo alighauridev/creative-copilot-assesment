@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env: {POSTGRES_USER: copilot, POSTGRES_PASSWORD: copilot, POSTGRES_DB: copilot}
+        ports: ["5544:5432"]
+        options: --health-cmd "pg_isready -U copilot" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Unit and integration tests (fake LLM)
+        working-directory: backend
+        run: uv sync --group dev && uv run pytest -q
+
+  eval:
+    # The 10-question evaluation against the full stack, with a real model.
+    # Runs only when the repository has a GOOGLE_API_KEY secret.
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.GOOGLE_API_KEY != ''
+      - name: Start the stack
+        if: env.GOOGLE_API_KEY != ''
+        run: |
+          cp .env.example .env
+          sed -i "s|^GOOGLE_API_KEY=.*|GOOGLE_API_KEY=${GOOGLE_API_KEY}|" .env
+          docker compose up --build -d --wait db phoenix api worker
+      - name: Run the evaluation set
+        if: env.GOOGLE_API_KEY != ''
+        run: docker compose exec -T api python -m eval.run_eval --pause 4
+      - name: Keep the results
+        if: always() && env.GOOGLE_API_KEY != ''
+        run: docker compose cp api:/app/backend/eval/results ./eval-results || true
+      - uses: actions/upload-artifact@v4
+        if: always() && env.GOOGLE_API_KEY != ''
+        with: {name: eval-results, path: eval-results}
