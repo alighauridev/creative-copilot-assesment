@@ -84,8 +84,7 @@ code { font-family: var(--mono); font-size: .9em; }
 .turn { display: flex; flex-direction: column; gap: 18px; }
 .q { display: flex; justify-content: flex-end; }
 .bubble { background: var(--canvas); border: 1px solid var(--line); padding: 10px 15px; border-radius: 18px 18px 5px 18px; max-width: 80%; white-space: pre-wrap; font-size: 14.5px; }
-.a { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; }
-.avatar { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; background: var(--grad); }
+.a { display: block; }
 .body { min-width: 0; display: flex; flex-direction: column; gap: 14px; padding-top: 3px; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px; }
 .step { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line-2); color: var(--muted); }
